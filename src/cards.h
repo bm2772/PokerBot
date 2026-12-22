@@ -88,7 +88,7 @@ class Deck {
 public:
     Deck();                 // builds a fresh, ordered 52-card deck
     void shuffle();         // randomize the order
-    Card deal();            // hand out the top card
+    Card deal();            // hand out the top card (throws std::out_of_range if empty)
 
     int cards_remaining() const { return 52 - dealt_; }
     void reset() { dealt_ = 0; }   // put all cards back (without reshuffling)

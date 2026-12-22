@@ -1,6 +1,6 @@
-# Compiled programs (rebuild with `make`)
-poker
-test_evaluator
+# Compiled programs (rebuild with `make`). The leading / means "only at the
+# top level", so tests/test_*.cpp sources are NOT ignored.
+/poker
+/test_*
 *.o
 .DS_Store
-test_range

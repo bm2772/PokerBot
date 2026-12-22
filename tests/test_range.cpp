@@ -116,11 +116,46 @@ static void test_equity() {
     check(threw, "two ranges that always collide throw instead of looping forever");
 }
 
+static void test_threads() {
+    std::printf("\nMultithreading:\n");
+    std::vector<Card> hero = parse_cards("AhQc");
+    std::vector<Card> no_board;
+    Range wide = Range::parse("22+, A2+, KT+, QJ");
+
+    EquityResult one  = equity_vs_range_monte_carlo(hero, wide, no_board, 200000, 7, 1);
+    EquityResult many = equity_vs_range_monte_carlo(hero, wide, no_board, 200000, 7, 8);
+    check(one.win == many.win && one.tie == many.tie && one.trials == many.trials,
+          "hand vs range Monte Carlo: 1 thread and 8 threads give the IDENTICAL answer");
+
+    EquityResult rr1 = range_vs_range_monte_carlo(wide, Range::parse("TT+, AK"), no_board, 100000, 3, 1);
+    EquityResult rr8 = range_vs_range_monte_carlo(wide, Range::parse("TT+, AK"), no_board, 100000, 3, 8);
+    check(rr1.win == rr8.win && rr1.tie == rr8.tie, "range vs range: identical for 1 and 8 threads");
+
+    EquityResult mc1 = equity_monte_carlo(parse_cards("AhAs"), parse_cards("KdKc"), no_board, 100003, 9, 1);
+    EquityResult mc3 = equity_monte_carlo(parse_cards("AhAs"), parse_cards("KdKc"), no_board, 100003, 9, 3);
+    check(mc1.win == mc3.win && mc1.trials == 100003,
+          "single hands: identical for 1 and 3 threads, and an odd iteration count is fully run");
+
+    std::vector<Card> flop = parse_cards("7h 2h 9c");
+    EquityResult ex1 = equity_vs_range_exact(parse_cards("AhKh"), wide, flop, 1);
+    EquityResult ex8 = equity_vs_range_exact(parse_cards("AhKh"), wide, flop, 8);
+    check(ex1.win == ex8.win && ex1.tie == ex8.tie, "exact vs range: identical for 1 and 8 threads");
+
+    bool threw = false;
+    try {
+        range_vs_range_monte_carlo(Range::parse("AhKh"), Range::parse("AhKh"), no_board, 1000, 1, 4);
+    } catch (const std::invalid_argument&) {
+        threw = true;
+    }
+    check(threw, "an error inside a worker thread reaches the caller as a normal exception");
+}
+
 int main() {
     test_combo_counts();
     test_bad_input();
     test_card_removal();
     test_equity();
+    test_threads();
     std::printf("\n%s (%d failure%s)\n", failures == 0 ? "ALL PASSED" : "FAILED",
                 failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;

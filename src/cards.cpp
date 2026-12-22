@@ -97,6 +97,8 @@ void Deck::shuffle() {
 
 // Deal the next card off the "top" of the deck.
 Card Deck::deal() {
-    // (We trust the caller not to deal past 52 for now; we'll add safety later.)
+    // Dealing from an empty deck is a bug in the caller, so report it loudly
+    // instead of reading past the end of the array.
+    if (dealt_ >= 52) throw std::out_of_range("deal() called on an empty deck");
     return cards_[dealt_++];
 }
